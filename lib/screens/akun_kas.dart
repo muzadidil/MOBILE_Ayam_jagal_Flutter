@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../data/database.dart';
 import '../services/hitung.dart';
 import '../widgets/format.dart';
+import '../widgets/hiasan.dart';
+import '../widgets/tema.dart';
 import '../widgets/umum.dart';
 
 final _db = AppDatabase.instance;
@@ -33,7 +35,7 @@ class _DaftarAkunKasState extends State<DaftarAkunKas> {
     return Scaffold(
       appBar: AppBar(title: const Text('Uang Tunai & Rekening Bank')),
       floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
+        icon: const Icon(Icons.add_rounded),
         label: const Text('Rekening baru'),
         onPressed: () async {
           await Navigator.push(context, MaterialPageRoute(builder: (_) => const FormAkunKas()));
@@ -41,24 +43,45 @@ class _DaftarAkunKasState extends State<DaftarAkunKas> {
         },
       ),
       body: ListView.separated(
-        padding: const EdgeInsets.only(bottom: 96),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 104),
         itemCount: _data.length,
-        separatorBuilder: (_, _) => const Divider(height: 1),
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (_, i) {
           final a = _data[i];
           final rek = [a['bank'], a['no_rekening'], a['atas_nama']]
               .where((e) => e != null && e.toString().isNotEmpty)
               .join(' · ');
-          return ListTile(
-            minVerticalPadding: 16,
-            leading: Icon(a['jenis'] == 'Tunai' ? Icons.payments : Icons.account_balance),
-            title: Text(a['nama'], style: const TextStyle(fontSize: 18)),
-            subtitle: rek.isEmpty ? null : Text(rek),
-            trailing: Text(rp(a['saldo']), style: const TextStyle(fontWeight: FontWeight.bold)),
+          final tunai = a['jenis'] == 'Tunai';
+          return Kartu(
+            padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
             onTap: () async {
               await Navigator.push(context, MaterialPageRoute(builder: (_) => MutasiAkun(akun: a)));
               _segarkan();
             },
+            child: Row(
+              children: [
+                Lencana(tunai ? Icons.payments_rounded : Icons.account_balance_rounded,
+                    tunai ? Rona.hijau : Rona.langit,
+                    ukuran: 46),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(a['nama'], style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      if (rek.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(rek, style: const TextStyle(fontSize: 13.5, color: Warna.teksLembut)),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(rp(a['saldo']),
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, fontFeatures: angkaRata)),
+              ],
+            ),
           );
         },
       ),
@@ -110,17 +133,22 @@ class _MutasiAkunState extends State<MutasiAkun> {
   Widget build(BuildContext context) {
     final a = widget.akun;
     final saldoAkhir = _baris.isEmpty ? _saldoAwal : _baris.last['saldo'] as int;
+    final tunai = a['jenis'] == 'Tunai';
     return Scaffold(
       appBar: AppBar(
         title: Text(a['nama']),
         actions: [
-          IconButton(
-            tooltip: 'Ubah rekening',
-            icon: const Icon(Icons.edit),
-            onPressed: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => FormAkunKas(data: a)));
-              if (context.mounted) Navigator.pop(context);
-            },
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: IconButton(
+              tooltip: 'Ubah rekening',
+              style: IconButton.styleFrom(backgroundColor: Warna.utamaMuda),
+              icon: const Icon(Icons.edit_rounded, color: Warna.utamaTeks),
+              onPressed: () async {
+                await Navigator.push(context, MaterialPageRoute(builder: (_) => FormAkunKas(data: a)));
+                if (context.mounted) Navigator.pop(context);
+              },
+            ),
           ),
         ],
       ),
@@ -128,8 +156,12 @@ class _MutasiAkunState extends State<MutasiAkun> {
         children: [
           if ((a['no_rekening'] ?? '').toString().isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text('${a['bank'] ?? ''} ${a['no_rekening']} ${a['atas_nama'] ?? ''}'),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+              child: KotakInfo(
+                '${a['bank'] ?? ''} ${a['no_rekening']} ${a['atas_nama'] ?? ''}',
+                ikon: tunai ? Icons.payments_rounded : Icons.account_balance_rounded,
+                rona: tunai ? Rona.hijau : Rona.langit,
+              ),
             ),
           PemilihPeriode(
             periode: _periode,
@@ -138,42 +170,84 @@ class _MutasiAkunState extends State<MutasiAkun> {
               _segarkan();
             },
           ),
-          BarisLaporan('Saldo awal', _saldoAwal),
-          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Kartu(bayangan: false, sudut: 16, child: BarisLaporan('Saldo awal', _saldoAwal)),
+          ),
+          const SizedBox(height: 8),
           Expanded(
             child: _baris.isEmpty
                 ? const KosongInfo('Tidak ada uang masuk/keluar di periode ini.')
                 : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                     itemCount: _baris.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (_, i) {
                       final b = _baris[i];
                       final masuk = (b['masuk'] as num) > 0;
-                      return ListTile(
-                        dense: true,
-                        title: Text(b['keterangan']),
-                        subtitle: Text([
-                          tglTampil(b['tanggal']),
-                          if ((b['catatan'] ?? '').toString().isNotEmpty) b['catatan'],
-                        ].join(' · ')),
-                        trailing: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.end,
+                      final rona = masuk ? Rona.hijau : Rona.merah;
+                      return Kartu(
+                        bayangan: false,
+                        sudut: 18,
+                        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+                        child: Row(
                           children: [
-                            Text(masuk ? '+${rp(b['masuk'])}' : '-${rp(b['keluar'])}',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: masuk ? Colors.green.shade700 : Colors.red.shade700)),
-                            Text(rp(b['saldo']), style: Theme.of(context).textTheme.bodySmall),
+                            Lencana(masuk ? Icons.south_west_rounded : Icons.north_east_rounded, rona,
+                                ukuran: 40, lembut: true),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(b['keterangan'],
+                                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    [
+                                      tglTampil(b['tanggal']),
+                                      if ((b['catatan'] ?? '').toString().isNotEmpty) b['catatan'],
+                                    ].join(' · '),
+                                    style: const TextStyle(fontSize: 13, color: Warna.teksLembut),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(masuk ? '+${rp(b['masuk'])}' : '-${rp(b['keluar'])}',
+                                    style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w800,
+                                      color: masuk ? Warna.untung : Warna.rugi,
+                                      fontFeatures: angkaRata,
+                                    )),
+                                Text(rp(b['saldo']),
+                                    style: const TextStyle(
+                                        fontSize: 12.5, color: Warna.teksLembut, fontFeatures: angkaRata)),
+                              ],
+                            ),
                           ],
                         ),
                       );
                     },
                   ),
           ),
-          const Divider(height: 1),
-          BarisLaporan('Saldo akhir', saldoAkhir, tebal: true),
-          const SizedBox(height: 8),
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              color: Warna.kartu,
+              border: Border(top: BorderSide(color: Warna.garis)),
+              boxShadow: [BoxShadow(color: Color(0x12B4702A), blurRadius: 16, offset: Offset(0, -4))],
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: BarisLaporan('Saldo akhir', saldoAkhir, tebal: true),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -217,8 +291,7 @@ class _FormAkunKasState extends State<FormAkunKas> {
         title: Text(widget.data == null ? 'Rekening Baru' : 'Ubah Rekening'),
         actions: [
           if (widget.data != null)
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
+            TombolHapus(
               onPressed: () async {
                 final id = widget.data!['id'] as int;
                 final dipakai = await _db.jumlahPemakaian('pembayaran', 'akun_kas_id', id) +
@@ -239,17 +312,18 @@ class _FormAkunKasState extends State<FormAkunKas> {
       body: Form(
         key: _key,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
             SegmentedButton<String>(
               segments: const [
-                ButtonSegment(value: 'Bank', label: Text('Rekening bank'), icon: Icon(Icons.account_balance)),
-                ButtonSegment(value: 'Tunai', label: Text('Uang tunai'), icon: Icon(Icons.payments)),
+                ButtonSegment(
+                    value: 'Bank', label: Text('Rekening bank'), icon: Icon(Icons.account_balance_rounded)),
+                ButtonSegment(value: 'Tunai', label: Text('Uang tunai'), icon: Icon(Icons.payments_rounded)),
               ],
               selected: {_jenis},
               onSelectionChanged: (s) => setState(() => _jenis = s.first),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             KolomTeks(controller: _nama, label: 'Nama tampil (misal: BCA Usaha)', wajib: true),
             if (_jenis == 'Bank') ...[
               KolomTeks(controller: _bank, label: 'Nama bank (BCA, Mandiri, BRI, ...)'),
@@ -257,8 +331,11 @@ class _FormAkunKasState extends State<FormAkunKas> {
               KolomTeks(controller: _an, label: 'Atas nama'),
             ],
             KolomAngka(controller: _saldo, label: 'Saldo awal saat mulai pakai aplikasi (Rp)'),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+            const SizedBox(height: 6),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(58)),
+              icon: const Icon(Icons.check_circle_rounded, size: 24),
+              label: const Text('SIMPAN', style: TextStyle(fontSize: 18)),
               onPressed: () async {
                 if (!_key.currentState!.validate()) return;
                 await _db.simpan('akun_kas', {
@@ -272,7 +349,6 @@ class _FormAkunKasState extends State<FormAkunKas> {
                 });
                 if (context.mounted) Navigator.pop(context);
               },
-              child: const Text('SIMPAN', style: TextStyle(fontSize: 18)),
             ),
           ],
         ),

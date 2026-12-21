@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 10 ke atas: tolak "paksa mode gelap" (misalnya di MIUI) dan
+         buat ikon bilah navigasi tua di atas latar krem. -->
+    <style name="TemaDasar" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/latar_pembuka</item>
+        <item name="android:navigationBarColor">@color/latar_pembuka</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

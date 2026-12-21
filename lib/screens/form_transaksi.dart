@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../data/database.dart';
 import '../services/hitung.dart';
 import '../widgets/format.dart';
+import '../widgets/hiasan.dart';
+import '../widgets/tema.dart';
 import '../widgets/umum.dart';
 
 /// Formulir isian: beli, jual, pembayaran, biaya, susut/mati.
@@ -14,12 +16,18 @@ final _db = AppDatabase.instance;
 /// Kerangka formulir: judul, isi, tombol SIMPAN dan (kalau ubah) tombol HAPUS.
 class _Kerangka extends StatelessWidget {
   final String judul;
+  final IconData ikon;
+  final Rona rona;
+  final String keterangan;
   final GlobalKey<FormState> formKey;
   final List<Widget> isi;
   final Future<void> Function() onSimpan;
   final Future<void> Function()? onHapus;
   const _Kerangka({
     required this.judul,
+    required this.ikon,
+    required this.rona,
+    required this.keterangan,
     required this.formKey,
     required this.isi,
     required this.onSimpan,
@@ -33,9 +41,7 @@ class _Kerangka extends StatelessWidget {
         title: Text(judul),
         actions: [
           if (onHapus != null)
-            IconButton(
-              tooltip: 'Hapus',
-              icon: const Icon(Icons.delete_outline),
+            TombolHapus(
               onPressed: () async {
                 if (await tanyaYakin(context, 'Hapus catatan ini?', 'Data yang dihapus tidak bisa kembali.')) {
                   await onHapus!();
@@ -47,20 +53,47 @@ class _Kerangka extends StatelessWidget {
       ),
       body: Form(
         key: formKey,
-        child: ListView(padding: const EdgeInsets.all(16), children: isi),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          children: [
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: rona.muda, borderRadius: BorderRadius.circular(20)),
+              child: Row(
+                children: [
+                  Lencana(ikon, rona, ukuran: 50),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(keterangan,
+                        style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: Warna.teks)),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            ...isi,
+          ],
+        ),
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(60)),
-            icon: const Icon(Icons.check),
-            label: const Text('SIMPAN', style: TextStyle(fontSize: 20)),
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-              await onSimpan();
-              if (context.mounted) Navigator.pop(context, true);
-            },
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          color: Warna.kartu,
+          border: Border(top: BorderSide(color: Warna.garis)),
+          boxShadow: [BoxShadow(color: Color(0x12B4702A), blurRadius: 16, offset: Offset(0, -4))],
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(60)),
+              icon: const Icon(Icons.check_circle_rounded, size: 26),
+              label: const Text('SIMPAN', style: TextStyle(fontSize: 20)),
+              onPressed: () async {
+                if (!formKey.currentState!.validate()) return;
+                await onSimpan();
+                if (context.mounted) Navigator.pop(context, true);
+              },
+            ),
           ),
         ),
       ),
@@ -68,22 +101,52 @@ class _Kerangka extends StatelessWidget {
   }
 }
 
-/// Kotak abu-abu berisi total yang dihitung otomatis.
+/// Kotak berwarna berisi total yang dihitung otomatis.
 class _KotakTotal extends StatelessWidget {
-  final List<String> baris;
-  const _KotakTotal(this.baris);
+  final String label;
+  final String nilai;
+  final String ket;
+  final Rona rona;
+  const _KotakTotal({required this.label, required this.nilai, required this.ket, required this.rona});
+
   @override
-  Widget build(BuildContext context) => Card(
-        color: Theme.of(context).colorScheme.secondaryContainer,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final b in baris)
-                Text(b, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            ],
-          ),
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 4),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+        decoration: BoxDecoration(
+          color: rona.muda,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: rona.terang.withValues(alpha: 0.45)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: Warna.teksLembut)),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(nilai,
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    color: rona.warna,
+                    fontFeatures: angkaRata,
+                  )),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Icon(Icons.info_outline_rounded, size: 17, color: rona.warna),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(ket,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Warna.teksLembut)),
+                ),
+              ],
+            ),
+          ],
         ),
       );
 }
@@ -99,7 +162,8 @@ Future<int?> tambahKontakCepat(BuildContext context, String jenis) async {
         controller: c,
         autofocus: true,
         textCapitalization: TextCapitalization.words,
-        decoration: const InputDecoration(labelText: 'Nama'),
+        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+        decoration: const InputDecoration(labelText: 'Nama', prefixIcon: Icon(Icons.person_rounded)),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(d), child: const Text('Batal')),
@@ -138,11 +202,17 @@ class _PilihKontak extends StatelessWidget {
               teks: (e) => e['nama'] as String,
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           IconButton.filledTonal(
-            iconSize: 32,
+            iconSize: 28,
             tooltip: 'Tambah baru',
-            icon: const Icon(Icons.person_add),
+            style: IconButton.styleFrom(
+              backgroundColor: Warna.utamaMuda,
+              foregroundColor: Warna.utamaTeks,
+              minimumSize: const Size(60, 60),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            ),
+            icon: const Icon(Icons.person_add_alt_1_rounded),
             onPressed: onTambah,
           ),
         ],
@@ -196,6 +266,9 @@ class _FormBeliState extends State<FormBeli> {
     final total = (bacaKg(_kg.text) ?? 0) * (bacaRupiah(_harga.text) ?? 0);
     return _Kerangka(
       judul: widget.data == null ? 'Beli Ayam' : 'Ubah Pembelian',
+      ikon: Icons.shopping_cart_rounded,
+      rona: Rona.biru,
+      keterangan: 'Catat ayam yang dibeli dari broker.',
       formKey: _key,
       onHapus: widget.data == null ? null : () => _db.hapus('pembelian', widget.data!['id']),
       onSimpan: () => _db.simpan('pembelian', {
@@ -226,7 +299,7 @@ class _FormBeliState extends State<FormBeli> {
         KolomAngka(controller: _harga, label: 'Harga beli per kg (Rp)', onChanged: (_) => setState(() {})),
         KolomAngka(controller: _ekor, label: 'Jumlah ekor (boleh kosong)', wajib: false),
         KolomTeks(controller: _catatan, label: 'Catatan (boleh kosong)'),
-        _KotakTotal(['Total beli: ${rp(total)}', 'Masuk utang ke broker']),
+        _KotakTotal(label: 'Total beli', nilai: rp(total), ket: 'Masuk utang ke broker', rona: Rona.biru),
       ],
     );
   }
@@ -288,6 +361,9 @@ class _FormJualState extends State<FormJual> {
     final harga = bacaRupiah(_harga.text) ?? 0;
     return _Kerangka(
       judul: widget.data == null ? 'Jual Ayam' : 'Ubah Penjualan',
+      ikon: Icons.local_shipping_rounded,
+      rona: Rona.hijau,
+      keterangan: 'Catat ayam yang dijual ke penjagal.',
       formKey: _key,
       onHapus: widget.data == null ? null : () => _db.hapus('penjualan', widget.data!['id']),
       onSimpan: () => _db.simpan('penjualan', {
@@ -318,15 +394,17 @@ class _FormJualState extends State<FormJual> {
         KolomAngka(controller: _harga, label: 'Harga jual per kg (Rp)', onChanged: (_) => setState(() {})),
         if (_hargaBeliTerakhir != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: KotakInfo(
               'Harga beli terakhir ${rp(_hargaBeliTerakhir)}/kg. '
               'Untung ${rp(harga - _hargaBeliTerakhir!)}/kg.',
+              ikon: Icons.lightbulb_rounded,
+              rona: Rona.hijau,
             ),
           ),
         KolomAngka(controller: _ekor, label: 'Jumlah ekor (boleh kosong)', wajib: false),
         KolomTeks(controller: _catatan, label: 'Catatan (boleh kosong)'),
-        _KotakTotal(['Total jual: ${rp(kgJual * harga)}', 'Masuk piutang penjagal']),
+        _KotakTotal(label: 'Total jual', nilai: rp(kgJual * harga), ket: 'Masuk piutang penjagal', rona: Rona.hijau),
       ],
     );
   }
@@ -384,10 +462,14 @@ class _FormBayarState extends State<FormBayar> {
   Widget build(BuildContext context) {
     final masuk = widget.arah == 'masuk';
     final sisa = _kontakList.where((e) => e['id'] == _kontak).map((e) => e['saldo'] as int).firstOrNull;
+    final rona = masuk ? Rona.tosca : Rona.oranye;
     return _Kerangka(
       judul: widget.data != null
           ? 'Ubah Pembayaran'
           : (masuk ? 'Terima Bayar dari Penjagal' : 'Bayar ke Broker'),
+      ikon: masuk ? Icons.payments_rounded : Icons.send_rounded,
+      rona: rona,
+      keterangan: masuk ? 'Penjagal membayar utangnya ke saya.' : 'Saya membayar utang ke broker.',
       formKey: _key,
       onHapus: widget.data == null ? null : () => _db.hapus('pembayaran', widget.data!['id']),
       onSimpan: () => _db.simpan('pembayaran', {
@@ -415,13 +497,32 @@ class _FormBayarState extends State<FormBayar> {
           },
         ),
         if (sisa != null && widget.data == null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+          Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+            decoration: BoxDecoration(color: rona.muda, borderRadius: BorderRadius.circular(16)),
             child: Row(
               children: [
-                Expanded(child: Text(masuk ? 'Sisa piutang: ${rp(sisa)}' : 'Sisa utang: ${rp(sisa)}')),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(masuk ? 'Sisa piutang' : 'Sisa utang',
+                          style: const TextStyle(
+                              fontSize: 13.5, fontWeight: FontWeight.w700, color: Warna.teksLembut)),
+                      Text(rp(sisa),
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: sisa > 0 ? Warna.rugi : Warna.teks,
+                            fontFeatures: angkaRata,
+                          )),
+                    ],
+                  ),
+                ),
                 if (sisa > 0)
                   TextButton(
+                    style: TextButton.styleFrom(backgroundColor: Warna.kartu, foregroundColor: rona.warna),
                     onPressed: () => setState(() => _jumlah.text = '$sisa'),
                     child: const Text('Lunasi semua'),
                   ),
@@ -483,6 +584,9 @@ class _FormBiayaState extends State<FormBiaya> {
     if (_kategori != null && !pilihan.contains(_kategori)) pilihan.add(_kategori!);
     return _Kerangka(
       judul: widget.data == null ? 'Catat Biaya' : 'Ubah Biaya',
+      ikon: Icons.local_gas_station_rounded,
+      rona: Rona.merah,
+      keterangan: 'Uang keluar untuk keperluan usaha.',
       formKey: _key,
       onHapus: widget.data == null ? null : () => _db.hapus('biaya', widget.data!['id']),
       onSimpan: () => _db.simpan('biaya', {
@@ -495,14 +599,20 @@ class _FormBiayaState extends State<FormBiaya> {
       }),
       isi: [
         KolomTanggal(tanggal: _tgl, onBerubah: (d) => setState(() => _tgl = d)),
-        const Text('Untuk apa?', style: TextStyle(fontSize: 16)),
-        const SizedBox(height: 8),
+        const Padding(
+          padding: EdgeInsets.only(left: 2),
+          child: Text('Untuk apa?', style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800)),
+        ),
+        const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             for (final k in pilihan)
               ChoiceChip(
+                showCheckmark: false,
+                avatar: Icon(_ikonBiaya[k] ?? Icons.label_rounded,
+                    color: _kategori == k ? Warna.utamaTeks : Rona.merah.warna),
                 label: Text(k, style: const TextStyle(fontSize: 16)),
                 padding: const EdgeInsets.all(8),
                 selected: _kategori == k,
@@ -530,11 +640,27 @@ class _FormBiayaState extends State<FormBiaya> {
         ),
         KolomTeks(controller: _catatan, label: 'Catatan (boleh kosong)'),
         if (_kategori == kategoriBayarPajak || _kategori == kategoriPrive)
-          const Text('Catatan: ini tidak mengurangi laba usaha, hanya mengurangi saldo uang.'),
+          const KotakInfo(
+            'Catatan: ini tidak mengurangi laba usaha, hanya mengurangi saldo uang.',
+            rona: Rona.kuning,
+          ),
       ],
     );
   }
 }
+
+/// Ikon kecil di tiap pilihan biaya, supaya mudah dikenali.
+const _ikonBiaya = <String, IconData>{
+  'Sopir': Icons.person_rounded,
+  'Kernet': Icons.engineering_rounded,
+  'Solar': Icons.local_gas_station_rounded,
+  'Uang makan': Icons.restaurant_rounded,
+  'Gaji karyawan': Icons.groups_rounded,
+  'Servis / perbaikan mobil': Icons.build_rounded,
+  'Lain-lain': Icons.more_horiz_rounded,
+  kategoriBayarPajak: Icons.receipt_long_rounded,
+  kategoriPrive: Icons.account_balance_wallet_rounded,
+};
 
 // ===================== SUSUT / MATI =====================
 
@@ -568,6 +694,9 @@ class _FormSusutState extends State<FormSusut> {
   Widget build(BuildContext context) {
     return _Kerangka(
       judul: widget.data == null ? 'Susut / Ayam Mati' : 'Ubah Susut',
+      ikon: Icons.heart_broken_rounded,
+      rona: Rona.ungu,
+      keterangan: 'Isi berat yang hilang di jalan: ayam mati, atau selisih timbangan beli dan jual.',
       formKey: _key,
       onHapus: widget.data == null ? null : () => _db.hapus('susut', widget.data!['id']),
       onSimpan: () => _db.simpan('susut', {
@@ -578,10 +707,6 @@ class _FormSusutState extends State<FormSusut> {
         'catatan': _catatan.text.trim(),
       }),
       isi: [
-        const Padding(
-          padding: EdgeInsets.only(bottom: 16),
-          child: Text('Isi berat yang hilang di jalan: ayam mati, atau selisih timbangan beli dan jual.'),
-        ),
         KolomTanggal(tanggal: _tgl, onBerubah: (d) => setState(() => _tgl = d)),
         KolomAngka(controller: _kg, label: 'Berat hilang (kg)', desimal: true),
         KolomAngka(controller: _ekor, label: 'Ayam mati (ekor, boleh kosong)', wajib: false),

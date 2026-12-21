@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../data/database.dart';
 import '../services/hitung.dart';
 import '../widgets/format.dart';
+import '../widgets/hiasan.dart';
+import '../widgets/tema.dart';
 import '../widgets/umum.dart';
 import 'form_transaksi.dart';
 
@@ -43,10 +45,11 @@ class _DaftarKontakState extends State<DaftarKontak> {
     final judul = widget.modeMaster
         ? (_penjagal ? 'Daftar Penjagal' : 'Daftar Broker')
         : (_penjagal ? 'Piutang Penjagal' : 'Utang ke Broker');
+    final rona = _penjagal ? Rona.nila : Rona.kuning;
     return Scaffold(
       appBar: AppBar(title: Text(judul)),
       floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.person_add),
+        icon: const Icon(Icons.person_add_alt_1_rounded),
         label: Text(_penjagal ? 'Penjagal baru' : 'Broker baru'),
         onPressed: () async {
           await Navigator.push(context,
@@ -59,12 +62,13 @@ class _DaftarKontakState extends State<DaftarKontak> {
           : Column(
               children: [
                 if (!widget.modeMaster)
-                  Card(
-                    margin: const EdgeInsets.all(12),
-                    child: ListTile(
-                      title: Text(_penjagal ? 'Total piutang semua penjagal' : 'Total utang ke broker'),
-                      subtitle: Text(rp(total),
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                    child: KartuJumlah(
+                      ikon: _penjagal ? Icons.groups_rounded : Icons.store_rounded,
+                      rona: rona,
+                      label: _penjagal ? 'Total piutang semua penjagal' : 'Total utang ke broker',
+                      nilai: rp(total),
                     ),
                   ),
                 Expanded(
@@ -75,20 +79,15 @@ class _DaftarKontakState extends State<DaftarKontak> {
                       : RefreshIndicator(
                           onRefresh: _segarkan,
                           child: ListView.separated(
-                            padding: const EdgeInsets.only(bottom: 96),
+                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 104),
                             itemCount: _data.length,
-                            separatorBuilder: (_, _) => const Divider(height: 1),
+                            separatorBuilder: (_, _) => const SizedBox(height: 10),
                             itemBuilder: (_, i) {
                               final k = _data[i];
-                              return ListTile(
-                                minVerticalPadding: 16,
-                                title: Text(k['nama'], style: const TextStyle(fontSize: 18)),
-                                subtitle: (k['hp'] ?? '').toString().isEmpty ? null : Text(k['hp']),
-                                trailing: Text(rp(k['saldo']),
-                                    style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                        color: (k['saldo'] as int) > 0 ? Colors.red.shade700 : null)),
+                              final saldo = k['saldo'] as int;
+                              final hp = (k['hp'] ?? '').toString();
+                              return Kartu(
+                                padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
                                 onTap: () async {
                                   await Navigator.push(
                                     context,
@@ -100,6 +99,53 @@ class _DaftarKontakState extends State<DaftarKontak> {
                                   );
                                   _segarkan();
                                 },
+                                child: Row(
+                                  children: [
+                                    AvatarNama(k['nama'], rona),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                                            textBaseline: TextBaseline.alphabetic,
+                                            children: [
+                                              Expanded(
+                                                child: Text(k['nama'],
+                                                    style: const TextStyle(
+                                                        fontSize: 17, fontWeight: FontWeight.w700)),
+                                              ),
+                                              const SizedBox(width: 10),
+                                              Text(rp(saldo),
+                                                  style: TextStyle(
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: saldo > 0 ? Warna.rugi : Warna.teks,
+                                                    fontFeatures: angkaRata,
+                                                  )),
+                                            ],
+                                          ),
+                                          if (hp.isNotEmpty)
+                                            Padding(
+                                              padding: const EdgeInsets.only(top: 2),
+                                              child: Row(
+                                                children: [
+                                                  const Icon(Icons.phone_rounded, size: 15, color: Warna.teksLembut),
+                                                  const SizedBox(width: 4),
+                                                  Flexible(
+                                                    child: Text(hp,
+                                                        style: const TextStyle(
+                                                            fontSize: 14, color: Warna.teksLembut)),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               );
                             },
                           ),
@@ -168,18 +214,21 @@ class _DetailKontakState extends State<DetailKontak> {
       appBar: AppBar(title: Text(widget.kontak['nama'])),
       body: Column(
         children: [
-          Card(
-            margin: const EdgeInsets.all(12),
-            child: ListTile(
-              title: Text(_penjagal ? 'Sisa piutang' : 'Sisa utang kita'),
-              subtitle: Text(rp(_sisa), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            child: KartuJumlah(
+              ikon: _penjagal ? Icons.groups_rounded : Icons.store_rounded,
+              rona: _penjagal ? Rona.nila : Rona.kuning,
+              label: _penjagal ? 'Sisa piutang' : 'Sisa utang kita',
+              nilai: rp(_sisa),
+              warnaNilai: _sisa > 0 ? Warna.rugi : null,
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: FilledButton.icon(
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-              icon: const Icon(Icons.payments),
+              icon: Icon(_penjagal ? Icons.payments_rounded : Icons.send_rounded),
               label: Text(_penjagal ? 'TERIMA BAYAR' : 'BAYAR KE BROKER', style: const TextStyle(fontSize: 18)),
               onPressed: () async {
                 await Navigator.push(
@@ -195,23 +244,28 @@ class _DetailKontakState extends State<DetailKontak> {
               },
             ),
           ),
-          const SizedBox(height: 8),
+          if (_baris.isNotEmpty) const Align(alignment: Alignment.centerLeft, child: JudulBagian('RIWAYAT')),
           Expanded(
             child: _baris.isEmpty
                 ? const KosongInfo('Belum ada catatan.')
                 : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                     itemCount: _baris.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (_, i) {
                       final b = _baris[i];
                       final d = b['data'] as Map<String, dynamic>;
                       final bayar = b['jenisBaris'] == 'bayar';
-                      return ListTile(
-                        leading: Icon(bayar ? Icons.payments : Icons.local_shipping),
-                        title: Text(bayar
-                            ? 'Bayar ${rp(b['kurang'])}'
-                            : '${kg(d['kg'])} x ${rp(d['harga_kg'])} = ${rp(b['tambah'])}'),
-                        subtitle: Text('${tglTampil(b['tanggal'])} · sisa ${rp(b['sisa'])}'),
+                      final rona = bayar
+                          ? (_penjagal ? Rona.tosca : Rona.oranye)
+                          : (_penjagal ? Rona.hijau : Rona.biru);
+                      final ikon = bayar
+                          ? (_penjagal ? Icons.payments_rounded : Icons.send_rounded)
+                          : (_penjagal ? Icons.local_shipping_rounded : Icons.shopping_cart_rounded);
+                      return Kartu(
+                        bayangan: false,
+                        sudut: 18,
+                        padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
                         onTap: () async {
                           final Widget form = bayar
                               ? FormBayar(arah: d['arah'], data: d)
@@ -219,6 +273,29 @@ class _DetailKontakState extends State<DetailKontak> {
                           await Navigator.push(context, MaterialPageRoute(builder: (_) => form));
                           _segarkan();
                         },
+                        child: Row(
+                          children: [
+                            Lencana(ikon, rona, ukuran: 42, lembut: true),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    bayar
+                                        ? 'Bayar ${rp(b['kurang'])}'
+                                        : '${kg(d['kg'])} x ${rp(d['harga_kg'])} = ${rp(b['tambah'])}',
+                                    style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text('${tglTampil(b['tanggal'])} · sisa ${rp(b['sisa'])}',
+                                      style: const TextStyle(fontSize: 13.5, color: Warna.teksLembut)),
+                                ],
+                              ),
+                            ),
+                            const Icon(Icons.chevron_right_rounded, color: Warna.teksSamar),
+                          ],
+                        ),
                       );
                     },
                   ),
@@ -260,8 +337,7 @@ class _FormKontakState extends State<FormKontak> {
         title: Text(penjagal ? 'Data Penjagal' : 'Data Broker'),
         actions: [
           if (widget.data != null)
-            IconButton(
-              icon: const Icon(Icons.delete_outline),
+            TombolHapus(
               onPressed: () async {
                 final id = widget.data!['id'] as int;
                 final dipakai = await _db.jumlahPemakaian(
@@ -283,13 +359,24 @@ class _FormKontakState extends State<FormKontak> {
       body: Form(
         key: _key,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
+            Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: KotakInfo(
+                penjagal ? 'Penjagal adalah pembeli ayam dari saya.' : 'Broker adalah tempat saya membeli ayam.',
+                ikon: penjagal ? Icons.groups_rounded : Icons.store_rounded,
+                rona: penjagal ? Rona.nila : Rona.kuning,
+              ),
+            ),
             KolomTeks(controller: _nama, label: 'Nama', wajib: true),
             KolomTeks(controller: _hp, label: 'No. HP (boleh kosong)', keyboard: TextInputType.phone),
             KolomTeks(controller: _catatan, label: 'Catatan (boleh kosong)'),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+            const SizedBox(height: 6),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(58)),
+              icon: const Icon(Icons.check_circle_rounded, size: 24),
+              label: const Text('SIMPAN', style: TextStyle(fontSize: 18)),
               onPressed: () async {
                 if (!_key.currentState!.validate()) return;
                 await _db.simpan('kontak', {
@@ -301,7 +388,6 @@ class _FormKontakState extends State<FormKontak> {
                 });
                 if (context.mounted) Navigator.pop(context);
               },
-              child: const Text('SIMPAN', style: TextStyle(fontSize: 18)),
             ),
           ],
         ),

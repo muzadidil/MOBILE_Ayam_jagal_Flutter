@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Krem terang: latar layar pembuka, jendela, bilah status, dan bilah navigasi. -->
+    <color name="latar_pembuka">#FFF8F1</color>
+</resources>

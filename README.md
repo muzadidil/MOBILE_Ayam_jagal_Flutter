@@ -42,7 +42,16 @@ Repositori ini publik, jadi **nama penjagal, broker, dan nomor rekening asli tid
 | share_plus | Mengirim file ke Drive/WhatsApp/email |
 | file_picker | Memilih file cadangan saat memulihkan |
 
+## Tampilan
+
+- Tema terang (krem dan oranye), sengaja tanpa warna gelap, juga saat HP memakai mode gelap: `lib/widgets/tema.dart`.
+- Huruf Plus Jakarta Sans (lisensi SIL OFL) di `assets/fonts`.
+- Logo (ayam, pisau jagal, pena) tersimpan di `desain/logo_jagal.png`. Ikon aplikasi (termasuk ikon adaptif dan monokrom), logo layar pembuka, dan gambar di `assets/logo/` dibuat dari berkas itu. Kalau logo diganti, timpa berkas tersebut lalu jalankan `python desain/olah_logo.py` (butuh Python 3 + Pillow).
+- Tiap jenis catatan punya warna tetap: beli biru, jual hijau, terima bayar tosca, bayar broker oranye, biaya merah, susut ungu.
+
 ## Cara menjalankan
+
+Butuh Flutter 3.50.3 (sama dengan GitHub Actions).
 
 ```
 flutter pub get
@@ -56,6 +65,12 @@ flutter build apk --release
 ```
 
 File APK ada di `build/app/outputs/flutter-apk/app-release.apk`.
+
+## Kunci tanda tangan APK
+
+Kunci tanda tangan sengaja ikut di repo (`android/key.properties` dan `android/app/catatan-ayam.jks`), supaya APK dari komputer mana pun dan dari GitHub Actions bertanda tangan sama. Dengan begitu APK baru bisa dipasang menimpa versi lama tanpa menghapus aplikasi, jadi data di HP tetap aman.
+
+Jangan ganti atau hapus kedua file itu. Kalau kuncinya berubah, aplikasi di HP harus dihapus dulu (datanya ikut hilang) sebelum versi baru bisa dipasang.
 
 ## Belum dibuat
 

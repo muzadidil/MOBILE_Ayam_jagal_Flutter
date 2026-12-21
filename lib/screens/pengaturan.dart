@@ -4,6 +4,9 @@ import '../data/database.dart';
 import '../services/ekspor.dart';
 import '../services/hitung.dart';
 import '../widgets/format.dart';
+import '../widgets/hiasan.dart';
+import '../widgets/logo_ayam.dart';
+import '../widgets/tema.dart';
 import '../widgets/umum.dart';
 import 'akun_kas.dart';
 import 'kontak.dart';
@@ -21,79 +24,113 @@ class LayarPengaturan extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
-          const JudulBagian('DATA MASTER'),
-          _menu(Icons.account_balance, 'Uang tunai & rekening bank', 'BCA, Mandiri, nomor rekening, saldo awal',
-              () => buka(const DaftarAkunKas())),
-          _menu(Icons.groups, 'Daftar penjagal', 'Tambah, ubah nama, nomor HP',
-              () => buka(const DaftarKontak(jenis: 'penjagal', modeMaster: true))),
-          _menu(Icons.store, 'Daftar broker', 'Tambah, ubah nama, nomor HP',
-              () => buka(const DaftarKontak(jenis: 'broker', modeMaster: true))),
-          _menu(Icons.playlist_add, 'Tempel banyak nama sekaligus', 'Isi daftar penjagal/broker dari catatan',
-              () => buka(const LayarImporNama())),
-          _menu(Icons.directions_car, 'Aset & pinjaman', 'Mobil, peralatan, pinjaman bank (untuk Neraca)',
-              () => buka(const DaftarPosNeraca())),
-          _menu(Icons.tune, 'Harga & pajak', 'Selisih harga jual default, persen PPh Final',
-              () => buka(const LayarHargaPajak())),
-          const JudulBagian('LAPORAN'),
-          _menu(Icons.table_chart, 'Ekspor ke Excel', 'Kirim lewat WhatsApp, Drive, email',
-              () => _ekspor(context)),
-          _menu(Icons.balance, 'Neraca', 'Aset, kewajiban, modal', () => buka(const LayarNeraca())),
-          const JudulBagian('CADANGAN DATA'),
-          _menu(Icons.cloud_upload, 'Cadangkan ke Google Drive', 'Pilih "Drive" saat menu bagikan muncul',
-              () async {
-            try {
-              await cadangkanData();
-            } catch (e) {
-              if (context.mounted) pesan(context, 'Gagal mencadangkan: $e');
-            }
-          }),
-          _menu(Icons.restore, 'Pulihkan dari cadangan', 'Ganti semua data dengan file cadangan', () async {
-            try {
-              final ok = await pilihFileCadangan(() => tanyaYakin(
-                    context,
-                    'Ganti semua data?',
-                    'Semua data di HP ini akan diganti dengan isi file cadangan. Lanjutkan?',
-                  ));
-              if (ok && context.mounted) pesan(context, 'Data berhasil dipulihkan.');
-            } catch (e) {
-              if (context.mounted) pesan(context, 'Gagal: $e');
-            }
-          }),
-          const SizedBox(height: 32),
+          Kartu(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const LogoAyam(ukuran: 54),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Catatan Ayam', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      SizedBox(height: 2),
+                      Text('Semua data tersimpan di HP ini. Rajin cadangkan ke Google Drive.',
+                          style: TextStyle(fontSize: 13.5, color: Warna.teksLembut)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const _Judul('DATA MASTER'),
+          GrupMenu([
+            _menu(Icons.account_balance_rounded, Rona.langit, 'Uang tunai & rekening bank',
+                'BCA, Mandiri, nomor rekening, saldo awal', () => buka(const DaftarAkunKas())),
+            _menu(Icons.groups_rounded, Rona.nila, 'Daftar penjagal', 'Tambah, ubah nama, nomor HP',
+                () => buka(const DaftarKontak(jenis: 'penjagal', modeMaster: true))),
+            _menu(Icons.store_rounded, Rona.kuning, 'Daftar broker', 'Tambah, ubah nama, nomor HP',
+                () => buka(const DaftarKontak(jenis: 'broker', modeMaster: true))),
+            _menu(Icons.playlist_add_rounded, Rona.ungu, 'Tempel banyak nama sekaligus',
+                'Isi daftar penjagal/broker dari catatan', () => buka(const LayarImporNama())),
+            _menu(Icons.directions_car_rounded, Rona.biru, 'Aset & pinjaman',
+                'Mobil, peralatan, pinjaman bank (untuk Neraca)', () => buka(const DaftarPosNeraca())),
+            _menu(Icons.tune_rounded, Rona.pink, 'Harga & pajak', 'Selisih harga jual default, persen PPh Final',
+                () => buka(const LayarHargaPajak())),
+          ]),
+          const _Judul('LAPORAN'),
+          GrupMenu([
+            _menu(Icons.table_chart_rounded, Rona.hijau, 'Ekspor ke Excel', 'Kirim lewat WhatsApp, Drive, email',
+                () => _ekspor(context)),
+            _menu(Icons.balance_rounded, Rona.tosca, 'Neraca', 'Aset, kewajiban, modal',
+                () => buka(const LayarNeraca())),
+          ]),
+          const _Judul('CADANGAN DATA'),
+          GrupMenu([
+            _menu(Icons.cloud_upload_rounded, Rona.langit, 'Cadangkan ke Google Drive',
+                'Pilih "Drive" saat menu bagikan muncul', () async {
+              try {
+                await cadangkanData();
+              } catch (e) {
+                if (context.mounted) pesan(context, 'Gagal mencadangkan: $e');
+              }
+            }),
+            _menu(Icons.restore_rounded, Rona.oranye, 'Pulihkan dari cadangan', 'Ganti semua data dengan file cadangan',
+                () async {
+              try {
+                final ok = await pilihFileCadangan(() => tanyaYakin(
+                      context,
+                      'Ganti semua data?',
+                      'Semua data di HP ini akan diganti dengan isi file cadangan. Lanjutkan?',
+                    ));
+                if (ok && context.mounted) pesan(context, 'Data berhasil dipulihkan.');
+              } catch (e) {
+                if (context.mounted) pesan(context, 'Gagal: $e');
+              }
+            }),
+          ]),
         ],
       ),
     );
   }
 
-  Widget _menu(IconData i, String judul, String ket, VoidCallback tap) => ListTile(
-        minVerticalPadding: 14,
-        leading: Icon(i, size: 30),
-        title: Text(judul, style: const TextStyle(fontSize: 17)),
-        subtitle: Text(ket),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: tap,
-      );
+  Widget _menu(IconData i, Rona rona, String judul, String ket, VoidCallback tap) =>
+      BarisMenu(ikon: i, rona: rona, judul: judul, ket: ket, onTap: tap);
 
   Future<void> _ekspor(BuildContext context) async {
     final sekarang = DateTime.now();
+    Widget opsi(BuildContext c, IconData ikon, String teks, Periode p) => SimpleDialogOption(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+          onPressed: () => Navigator.pop(c, p),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            decoration: BoxDecoration(
+              color: Rona.hijau.muda,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Icon(ikon, color: Rona.hijau.warna),
+                const SizedBox(width: 12),
+                Expanded(child: Text(teks, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+              ],
+            ),
+          ),
+        );
     final pilihan = await showDialog<Periode>(
       context: context,
       builder: (c) => SimpleDialog(
         title: const Text('Ekspor periode'),
+        contentPadding: const EdgeInsets.fromLTRB(0, 12, 0, 20),
         children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(c, Periode(DateTime(sekarang.year, sekarang.month))),
-            child: Text('Bulan ini (${namaBulan(sekarang)})'),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(c, Periode(DateTime(sekarang.year, sekarang.month - 1))),
-            child: Text('Bulan lalu (${namaBulan(DateTime(sekarang.year, sekarang.month - 1))})'),
-          ),
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(c, const Periode(null)),
-            child: const Text('Semua data'),
-          ),
+          opsi(c, Icons.calendar_today_rounded, 'Bulan ini (${namaBulan(sekarang)})',
+              Periode(DateTime(sekarang.year, sekarang.month))),
+          opsi(c, Icons.history_rounded, 'Bulan lalu (${namaBulan(DateTime(sekarang.year, sekarang.month - 1))})',
+              Periode(DateTime(sekarang.year, sekarang.month - 1))),
+          opsi(c, Icons.all_inclusive_rounded, 'Semua data', const Periode(null)),
         ],
       ),
     );
@@ -104,6 +141,21 @@ class LayarPengaturan extends StatelessWidget {
       if (context.mounted) pesan(context, 'Gagal ekspor: $e');
     }
   }
+}
+
+/// Judul kelompok menu di Pengaturan.
+class _Judul extends StatelessWidget {
+  final String teks;
+  const _Judul(this.teks);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(6, 22, 6, 10),
+        child: Text(
+          teks,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 0.8, color: Warna.utamaTeks),
+        ),
+      );
 }
 
 /// Tempel daftar nama (satu nama per baris) untuk mengisi master sekaligus.
@@ -122,28 +174,35 @@ class _LayarImporNamaState extends State<LayarImporNama> {
     return Scaffold(
       appBar: AppBar(title: const Text('Tempel Banyak Nama')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           SegmentedButton<String>(
             segments: const [
-              ButtonSegment(value: 'penjagal', label: Text('Penjagal')),
-              ButtonSegment(value: 'broker', label: Text('Broker')),
+              ButtonSegment(value: 'penjagal', label: Text('Penjagal'), icon: Icon(Icons.groups_rounded)),
+              ButtonSegment(value: 'broker', label: Text('Broker'), icon: Icon(Icons.store_rounded)),
             ],
             selected: {_jenis},
             onSelectionChanged: (s) => setState(() => _jenis = s.first),
           ),
           const SizedBox(height: 16),
-          const Text('Tulis atau tempel nama, satu nama per baris. Nama yang sudah ada dilewati.'),
-          const SizedBox(height: 8),
+          const KotakInfo(
+            'Tulis atau tempel nama, satu nama per baris. Nama yang sudah ada dilewati.',
+            ikon: Icons.content_paste_rounded,
+            rona: Rona.ungu,
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _teks,
             minLines: 8,
             maxLines: 20,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, height: 1.5),
+            decoration: const InputDecoration(hintText: 'Contoh:\nPak Budi\nBu Siti\nMas Joko'),
           ),
           const SizedBox(height: 16),
-          FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(58)),
+            icon: const Icon(Icons.playlist_add_check_rounded, size: 26),
+            label: const Text('TAMBAHKAN', style: TextStyle(fontSize: 18)),
             onPressed: () async {
               final ada = (await _db.semua('kontak', where: 'jenis = ?', args: [_jenis]))
                   .map((e) => (e['nama'] as String).toLowerCase())
@@ -160,7 +219,6 @@ class _LayarImporNamaState extends State<LayarImporNama> {
               pesan(context, '$n nama ditambahkan.');
               Navigator.pop(context);
             },
-            child: const Text('TAMBAHKAN', style: TextStyle(fontSize: 18)),
           ),
         ],
       ),
@@ -225,6 +283,7 @@ class _DaftarPosNeracaState extends State<DaftarPosNeraca> {
           actions: [
             if (d != null)
               TextButton(
+                style: TextButton.styleFrom(foregroundColor: Warna.rugi),
                 onPressed: () async {
                   await _db.hapus('pos_neraca', d['id']);
                   if (c.mounted) Navigator.pop(c, false);
@@ -260,20 +319,45 @@ class _DaftarPosNeracaState extends State<DaftarPosNeraca> {
       appBar: AppBar(title: const Text('Aset & Pinjaman')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _form(),
-        icon: const Icon(Icons.add),
+        icon: const Icon(Icons.add_rounded),
         label: const Text('Tambah'),
       ),
       body: _data.isEmpty
           ? const KosongInfo('Belum ada.\nContoh: Mobil pick up (aset), Pinjaman BRI (pinjaman).')
           : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 104),
               children: [
                 for (final p in _data)
-                  ListTile(
-                    leading: Icon(p['jenis'] == 'aset' ? Icons.directions_car : Icons.credit_card),
-                    title: Text(p['nama']),
-                    subtitle: Text(p['jenis'] == 'aset' ? 'Aset' : 'Pinjaman / utang lain'),
-                    trailing: Text(rp(p['nilai'])),
-                    onTap: () => _form(p),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Kartu(
+                      onTap: () => _form(p),
+                      padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+                      child: Row(
+                        children: [
+                          Lencana(
+                            p['jenis'] == 'aset' ? Icons.directions_car_rounded : Icons.credit_card_rounded,
+                            p['jenis'] == 'aset' ? Rona.biru : Rona.merah,
+                            ukuran: 44,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(p['nama'], style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700)),
+                                Text(p['jenis'] == 'aset' ? 'Aset' : 'Pinjaman / utang lain',
+                                    style: const TextStyle(fontSize: 13.5, color: Warna.teksLembut)),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(rp(p['nilai']),
+                              style: const TextStyle(
+                                  fontSize: 16, fontWeight: FontWeight.w800, fontFeatures: angkaRata)),
+                        ],
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -306,23 +390,32 @@ class _LayarHargaPajakState extends State<LayarHargaPajak> {
       body: Form(
         key: _key,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
             KolomAngka(controller: _selisih, label: 'Selisih harga jual default per kg (Rp)'),
-            const Text('Saat jual ayam, harga jual otomatis diisi: harga beli terakhir + selisih ini.'),
+            const KotakInfo(
+              'Saat jual ayam, harga jual otomatis diisi: harga beli terakhir + selisih ini.',
+              ikon: Icons.sell_rounded,
+              rona: Rona.hijau,
+            ),
             const SizedBox(height: 24),
             KolomAngka(controller: _pph, label: 'PPh Final (%) dari penjualan', desimal: true),
-            const Text('Isi 0 kalau tidak mau dihitung. Ini hanya perkiraan, angka pasti dari kantor pajak.'),
+            const KotakInfo(
+              'Isi 0 kalau tidak mau dihitung. Ini hanya perkiraan, angka pasti dari kantor pajak.',
+              ikon: Icons.receipt_long_rounded,
+              rona: Rona.pink,
+            ),
             const SizedBox(height: 24),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(58)),
+              icon: const Icon(Icons.check_circle_rounded, size: 24),
+              label: const Text('SIMPAN', style: TextStyle(fontSize: 18)),
               onPressed: () async {
                 if (!_key.currentState!.validate()) return;
                 await _db.simpanPengaturan('selisih_harga', '${bacaRupiah(_selisih.text)}');
                 await _db.simpanPengaturan('pph_persen', '${bacaKg(_pph.text)}');
                 if (context.mounted) Navigator.pop(context);
               },
-              child: const Text('SIMPAN', style: TextStyle(fontSize: 18)),
             ),
           ],
         ),
